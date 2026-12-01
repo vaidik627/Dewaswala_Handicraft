@@ -8,7 +8,9 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD,
   charset: 'utf8mb4',
   waitForConnections: true,
-  connectionLimit: 5
+  connectionLimit: 5,
+  // MySQL 8 login (caching_sha2_password) needs the server's key when its login cache is empty, e.g. after a DB restart
+  allowPublicKeyRetrieval: true
 });
 
 module.exports = pool;
