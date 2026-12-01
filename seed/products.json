@@ -2021,5 +2021,260 @@
       "seed/paan-mala/71006-2.jpg",
       "seed/paan-mala/71006-3.jpg"
     ]
+  },
+  {
+    "sku": "7506",
+    "name": "Golden Katar with Purple Paisley Handle",
+    "category": "dulha katar",
+    "price": 50,
+    "unit": "per piece",
+    "size": null,
+    "color": "Gold, Purple",
+    "description": "A gold-finish dulha katar with an engraved sheath and a purple paisley handle, packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/7506-1.jpg",
+    "images": [
+      "seed/dulha-katar/7506-1.jpg",
+      "seed/dulha-katar/7506-2.jpg",
+      "seed/dulha-katar/7506-3.jpg"
+    ]
+  },
+  {
+    "sku": "6705",
+    "name": "Golden Filigree Katar with Red & Green Stones",
+    "category": "dulha katar",
+    "price": 70,
+    "unit": "per piece",
+    "size": null,
+    "color": "Gold, Red, Green",
+    "description": "A gold filigree dulha katar set with red and green stones, packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/6705-1.jpg",
+    "images": [
+      "seed/dulha-katar/6705-1.jpg",
+      "seed/dulha-katar/6705-2.jpg",
+      "seed/dulha-katar/6705-3.jpg"
+    ]
+  },
+  {
+    "sku": "71406",
+    "name": "Golden Filigree Katar with Red Stones",
+    "category": "dulha katar",
+    "price": 140,
+    "unit": "per piece",
+    "size": null,
+    "color": "Gold, Red",
+    "description": "A gold openwork filigree dulha katar set with red stones, packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/71406-1.jpg",
+    "images": [
+      "seed/dulha-katar/71406-1.jpg",
+      "seed/dulha-katar/71406-2.jpg",
+      "seed/dulha-katar/71406-3.jpg"
+    ]
+  },
+  {
+    "sku": "71256",
+    "name": "Golden Sword-Style Katar with White Handle",
+    "category": "dulha katar",
+    "price": 125,
+    "unit": "per piece",
+    "size": null,
+    "color": "Gold, White, Red",
+    "description": "A sword-style gold dulha katar with a white handle and red stones, packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/71256-1.jpg",
+    "images": [
+      "seed/dulha-katar/71256-1.jpg",
+      "seed/dulha-katar/71256-2.jpg",
+      "seed/dulha-katar/71256-3.jpg"
+    ]
+  },
+  {
+    "sku": "7856",
+    "name": "Golden Engraved Katar with Red Stones",
+    "category": "dulha katar",
+    "price": 85,
+    "unit": "per piece",
+    "size": "7+3 inch",
+    "color": "Gold, Red",
+    "description": "A gold engraved dulha katar with red stones (7+3 inch), packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/7856-1.jpg",
+    "images": [
+      "seed/dulha-katar/7856-1.jpg",
+      "seed/dulha-katar/7856-2.jpg",
+      "seed/dulha-katar/7856-3.jpg"
+    ]
+  },
+  {
+    "sku": "7456",
+    "name": "Golden Katar with Maroon Handle",
+    "category": "dulha katar",
+    "price": 45,
+    "unit": "per piece",
+    "size": null,
+    "color": "Gold, Maroon",
+    "description": "A gold-finish dulha katar with an engraved sheath and a glossy maroon handle, packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/7456-1.jpg",
+    "images": [
+      "seed/dulha-katar/7456-1.jpg",
+      "seed/dulha-katar/7456-2.jpg",
+      "seed/dulha-katar/7456-3.jpg"
+    ]
+  },
+  {
+    "sku": "71406-2",
+    "name": "Golden & White Filigree Katar with Tassel",
+    "category": "dulha katar",
+    "price": 140,
+    "unit": "per piece",
+    "size": null,
+    "color": "Gold, White, Green, Red",
+    "description": "A gold and white filigree dulha katar with a green stone and a red tassel, packed in a red velvet box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/71406-2-1.jpg",
+    "images": [
+      "seed/dulha-katar/71406-2-1.jpg",
+      "seed/dulha-katar/71406-2-2.jpg",
+      "seed/dulha-katar/71406-2-3.jpg"
+    ]
+  },
+  {
+    "sku": "72256",
+    "name": "Red Embroidered Katar with Pearls",
+    "category": "dulha katar",
+    "price": 225,
+    "unit": "per piece",
+    "size": null,
+    "color": "Red, Gold, White",
+    "description": "A red dulha katar covered with gold zari leaf embroidery, kundan stones and white pearls, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72256-1.jpg",
+    "images": [
+      "seed/dulha-katar/72256-1.jpg",
+      "seed/dulha-katar/72256-2.jpg",
+      "seed/dulha-katar/72256-3.jpg"
+    ]
+  },
+  {
+    "sku": "72056",
+    "name": "White Mirror & Pearl Katar",
+    "category": "dulha katar",
+    "price": 205,
+    "unit": "per piece",
+    "size": null,
+    "color": "White, Gold, Silver",
+    "description": "A white dulha katar with gold zari, mirror work and pearl flowers, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72056-1.jpg",
+    "images": [
+      "seed/dulha-katar/72056-1.jpg",
+      "seed/dulha-katar/72056-2.jpg",
+      "seed/dulha-katar/72056-3.jpg"
+    ]
+  },
+  {
+    "sku": "72056-2",
+    "name": "Maroon Kundan Katar",
+    "category": "dulha katar",
+    "price": 205,
+    "unit": "per piece",
+    "size": null,
+    "color": "Maroon, Gold",
+    "description": "A maroon dulha katar with a gold zari diamond pattern and kundan stones, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72056-2-1.jpg",
+    "images": [
+      "seed/dulha-katar/72056-2-1.jpg",
+      "seed/dulha-katar/72056-2-2.jpg",
+      "seed/dulha-katar/72056-2-3.jpg"
+    ]
+  },
+  {
+    "sku": "72056-3",
+    "name": "White Floral Net Katar with Beads",
+    "category": "dulha katar",
+    "price": 205,
+    "unit": "per piece",
+    "size": null,
+    "color": "White, Gold, Silver",
+    "description": "A white dulha katar with a gold floral net pattern, sparkling stones and a pearl bead tassel, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72056-3-1.jpg",
+    "images": [
+      "seed/dulha-katar/72056-3-1.jpg",
+      "seed/dulha-katar/72056-3-2.jpg",
+      "seed/dulha-katar/72056-3-3.jpg"
+    ]
+  },
+  {
+    "sku": "72206-2",
+    "name": "Magenta Zari Katar with Pearls",
+    "category": "dulha katar",
+    "price": 220,
+    "unit": "per piece",
+    "size": null,
+    "color": "Magenta, Gold, White",
+    "description": "A magenta dulha katar with gold zari leaf work, kundan stones and pearl borders, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72206-2-1.jpg",
+    "images": [
+      "seed/dulha-katar/72206-2-1.jpg",
+      "seed/dulha-katar/72206-2-2.jpg",
+      "seed/dulha-katar/72206-2-3.jpg"
+    ]
+  },
+  {
+    "sku": "72056-4",
+    "name": "Pink Lattice Katar",
+    "category": "dulha katar",
+    "price": 205,
+    "unit": "per piece",
+    "size": null,
+    "color": "Pink, Gold",
+    "description": "A pink dulha katar with a gold zari lattice and flower stones, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72056-4-1.jpg",
+    "images": [
+      "seed/dulha-katar/72056-4-1.jpg",
+      "seed/dulha-katar/72056-4-2.jpg",
+      "seed/dulha-katar/72056-4-3.jpg"
+    ]
+  },
+  {
+    "sku": "72106",
+    "name": "Peach Pink Zari Katar",
+    "category": "dulha katar",
+    "price": 210,
+    "unit": "per piece",
+    "size": null,
+    "color": "Peach, Gold",
+    "description": "A peach-pink dulha katar covered in gold zari floral embroidery, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72106-1.jpg",
+    "images": [
+      "seed/dulha-katar/72106-1.jpg",
+      "seed/dulha-katar/72106-2.jpg",
+      "seed/dulha-katar/72106-3.jpg"
+    ]
+  },
+  {
+    "sku": "72056-5",
+    "name": "White Pearl & Stone Katar",
+    "category": "dulha katar",
+    "price": 205,
+    "unit": "per piece",
+    "size": null,
+    "color": "White, Silver, Gold",
+    "description": "A white dulha katar with silver stones, pearl borders and gold zari edges, in a gift box.",
+    "best_seller": false,
+    "image": "seed/dulha-katar/72056-5-1.jpg",
+    "images": [
+      "seed/dulha-katar/72056-5-1.jpg",
+      "seed/dulha-katar/72056-5-2.jpg",
+      "seed/dulha-katar/72056-5-3.jpg"
+    ]
   }
 ]
