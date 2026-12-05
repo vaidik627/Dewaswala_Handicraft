@@ -1,5 +1,5 @@
 // Order messages for the client's WhatsApp: the text itself, the wa.me link, and the WhatsApp Business Cloud API sender.
-// Secrets: WA_NOTIFY_TO (client number, digits with country code, e.g. 917049902595),
+// Secrets: WA_NOTIFY_TO (client number, digits with country code, e.g. 919981310053),
 //          WA_TOKEN + WA_PHONE_NUMBER_ID (WhatsApp Cloud API), optional WA_TEMPLATE_NAME + WA_TEMPLATE_LANG.
 
 const rupees = n => '₹' + Number(n).toLocaleString('en-IN');
@@ -47,7 +47,7 @@ function buildMessage(o) {
   return L.join('\n');
 }
 
-function notifyNumber() { return String(process.env.WA_NOTIFY_TO || '917049902595').replace(/\D/g, ''); }
+function notifyNumber() { return String(process.env.WA_NOTIFY_TO || '919981310053').replace(/\D/g, ''); }
 
 function waLink(text) { return 'https://wa.me/' + notifyNumber() + '?text=' + encodeURIComponent(text); }
 
