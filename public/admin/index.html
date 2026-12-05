@@ -178,6 +178,11 @@
           </div>
         </div>
         <p class="hint" style="margin:6px 0 0"><b>Circle photo:</b> a square photo, <b>600 × 600 pixels</b> is best (minimum 400 × 400), JPG, PNG or WebP, under 8 MB. Keep the main subject in the middle, because the corners are trimmed by the circle. Only the photo is needed, since the category name is shown under it.</p>
+        <div class="row" style="margin:12px 0 0;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="igUrl" type="url" placeholder="Instagram video link for this category, e.g. https://www.instagram.com/reel/..." maxlength="500" style="flex:1;min-width:240px">
+          <button class="btn" id="igSave" type="button">Save link</button>
+        </div>
+        <p class="hint" style="margin:6px 0 0"><b>Instagram link:</b> shown as a "Watch on Instagram" button on <b>every product page of this category</b> in the shop. Leave it empty and save to remove the button.</p>
         <div id="globalMsg"></div>
         <div id="prods"></div>
 
@@ -194,7 +199,6 @@
             <div><label>Best seller</label><select name="best_seller"><option value="0">No</option><option value="1">Yes</option></select></div>
             <div><label>In stock</label><select name="in_stock"><option value="1">Yes</option><option value="0">No</option></select></div>
             <div class="full"><label>Description</label><textarea name="description"></textarea></div>
-            <div class="full"><label>Instagram video link (optional). Shown below the product in the shop as a "Watch on Instagram" button.</label><input name="instagram_url" type="url" placeholder="https://www.instagram.com/reel/..." maxlength="500"></div>
             <div class="full">
               <label>Photos (up to 6 per product, JPG / PNG / WebP, 8 MB each). 1200 × 1200 pixels is best. The first photo is the main one.</label>
               <input type="file" id="files" name="images" accept="image/jpeg,image/png,image/webp" multiple>
@@ -360,7 +364,7 @@
       const first = p.images[0] ? p.images[0].url : '';
       return '<div class="prod">' +
         '<div class="thumb" style="background-image:url(\''+esc(first)+'\')"></div>' +
-        '<div><div class="name">'+esc(p.name)+'</div><div class="meta">Code '+esc(p.sku)+' · '+money(p.price)+' '+esc(p.unit)+' · '+p.images.length+' photo(s)'+(p.best_seller?' · Best seller':'')+(p.instagram_url?' · Instagram link':'')+'</div></div>' +
+        '<div><div class="name">'+esc(p.name)+'</div><div class="meta">Code '+esc(p.sku)+' · '+money(p.price)+' '+esc(p.unit)+' · '+p.images.length+' photo(s)'+(p.best_seller?' · Best seller':'')+'</div></div>' +
         '<div class="row"><button class="btn ghost" data-act="edit" data-id="'+p.id+'">Edit</button><button class="btn danger" data-act="delprod" data-id="'+p.id+'">Delete</button></div>' +
       '</div>';
     }).join('') || '<p class="muted">No products in this category yet.</p>';
@@ -374,6 +378,7 @@
     $('#circPreview').textContent = has ? '' : 'No photo';
     $('#circBtn').textContent = has ? 'Change circle photo' : 'Circle photo';
     $('#circDel').classList.toggle('hide', !has);
+    $('#igUrl').value = (cat && cat.instagram_url) || '';
   }
 
   function openForm(p){
@@ -384,7 +389,7 @@
     f.reset();
     msg($('#formMsg'), '');
     if (p){
-      ['sku','name','price','unit','size','color','description','instagram_url'].forEach(k => f.elements[k].value = p[k] || '');
+      ['sku','name','price','unit','size','color','description'].forEach(k => f.elements[k].value = p[k] || '');
       f.elements.category_id.value = p.category_id;
       f.elements.best_seller.value = p.best_seller ? '1' : '0';
       f.elements.in_stock.value = p.in_stock ? '1' : '0';
@@ -496,6 +501,14 @@
     if (!currentCat || !confirm('Remove the circle photo? The category will no longer show as a circle on the shop page.')) return;
     try { await api('/api/admin/categories/' + currentCat + '/image', { method:'DELETE' }); msg($('#globalMsg'), 'Circle photo removed.', true); await loadCats(); }
     catch(err){ msg($('#globalMsg'), err.message, false); }
+  });
+  $('#igSave').addEventListener('click', async () => {
+    if (!currentCat) return msg($('#globalMsg'), 'Choose a category first.', false);
+    try {
+      const r = await api('/api/admin/categories/' + currentCat + '/instagram', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ instagram_url: $('#igUrl').value }) });
+      msg($('#globalMsg'), r && r.instagram_url ? 'Instagram link saved. It now shows on every product in this category.' : 'Instagram link removed.', true);
+      await loadCats();
+    } catch(err){ msg($('#globalMsg'), err.message, false); }
   });
   $('#newProd').addEventListener('click', () => { if (!currentCat) return msg($('#globalMsg'), 'Choose or add a category first.', false); openForm(null); });
   $('#cancelBtn').addEventListener('click', () => { $('#form').classList.add('hide'); editing = null; });

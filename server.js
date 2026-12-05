@@ -6,7 +6,7 @@ const cors = require('cors');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const pool = require('./db');
-const { makeToken, requireAdmin, optionalCustomer, SECRET } = require('./auth');
+const { makeToken, requireAdmin, SECRET } = require('./auth');
 const cloud = require('./cloud');
 const sizeOf = require('image-size');
 
@@ -22,8 +22,6 @@ function checkCirclePhoto(buffer) {
   if (size.width < CIRCLE_MIN) return 'The photo is only ' + size.width + ' pixels wide. Please use at least ' + CIRCLE_MIN + ' x ' + CIRCLE_MIN + ' pixels. 600 x 600 is best.';
   return null;
 }
-// visitors who are not logged in see this many products in full; the rest are shown blurred
-const GUEST_LIMIT = parseInt(process.env.GUEST_LIMIT, 10) || 8;
 
 const app = express();
 app.use(cors());
@@ -36,7 +34,7 @@ const upload = multer({
 });
 
 const PRODUCT_SELECT = `SELECT p.id, p.sku, p.name, p.category_id, c.name AS category, c.slug AS category_slug,
-  p.price, p.unit, p.size, p.color, p.description, p.best_seller, p.in_stock, p.instagram_url
+  p.price, p.unit, p.size, p.color, p.description, p.best_seller, p.in_stock, c.instagram_url
   FROM products p JOIN categories c ON c.id = p.category_id`;
 
 function slugify(text) {
@@ -55,7 +53,7 @@ async function attachImages(products) {
   return products;
 }
 
-// the Instagram video link of a product: empty -> null, a valid instagram.com link -> the link, anything else -> false
+// the Instagram video link of a category: empty -> null, a valid instagram.com link -> the link, anything else -> false
 function instagramUrl(value) {
   const v = String(value == null ? '' : value).trim();
   if (!v) return null;
@@ -68,7 +66,6 @@ function instagramUrl(value) {
     return u.toString();
   } catch (e) { return false; }
 }
-const INSTAGRAM_ERROR = 'The Instagram link must be a link from instagram.com, for example https://www.instagram.com/reel/...';
 
 function productFields(body) {
   const price = parseInt(body.price, 10);
@@ -103,44 +100,22 @@ app.get('/api/categories', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// the products a guest may see in full: taken one category at a time so every category shows up
-async function guestSkus() {
-  const [rows] = await pool.query('SELECT p.sku, p.category_id FROM products p ORDER BY p.id');
-  const byCat = new Map();
-  rows.forEach(r => { if (!byCat.has(r.category_id)) byCat.set(r.category_id, []); byCat.get(r.category_id).push(r.sku); });
-  const lists = [...byCat.values()];
-  const picked = new Set();
-  for (let i = 0; picked.size < GUEST_LIMIT && lists.some(l => i < l.length); i++) {
-    for (const l of lists) { if (i < l.length && picked.size < GUEST_LIMIT) picked.add(l[i]); }
-  }
-  return picked;
-}
-
-app.get('/api/products', optionalCustomer, async (req, res, next) => {
+app.get('/api/products', async (req, res, next) => {
   try {
     const where = [];
     const args = [];
     if (req.query.category && req.query.category !== 'all') { where.push('c.slug = ?'); args.push(req.query.category); }
     if (req.query.q) { where.push('(p.name LIKE ? OR p.sku LIKE ?)'); args.push(`%${req.query.q}%`, `%${req.query.q}%`); }
     const [rows] = await pool.query(`${PRODUCT_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY p.id`, args);
-    const products = await attachImages(rows);
-    if (req.customerId) return res.json(products);
-    // not logged in: a few products in full, the rest only as a blurred preview (no name, price or code)
-    const open = await guestSkus();
-    res.json(products.map(p => open.has(p.sku) ? p : {
-      locked: true, category: p.category, category_slug: p.category_slug,
-      images: p.images.length ? [{ url: p.images[0].url }] : []
-    }));
+    // everyone can browse the whole shop and fill a cart; the login is asked at checkout
+    res.json(await attachImages(rows));
   } catch (e) { next(e); }
 });
 
-app.get('/api/products/:sku', optionalCustomer, async (req, res, next) => {
+app.get('/api/products/:sku', async (req, res, next) => {
   try {
     const [rows] = await pool.query(`${PRODUCT_SELECT} WHERE p.sku = ?`, [req.params.sku]);
     if (!rows.length) return res.status(404).json({ error: 'Product not found' });
-    if (!req.customerId && !(await guestSkus()).has(rows[0].sku)) {
-      return res.status(401).json({ locked: true, error: 'Please log in or register to see this product.' });
-    }
     res.json((await attachImages(rows))[0]);
   } catch (e) { next(e); }
 });
@@ -167,9 +142,9 @@ app.post('/api/admin/login', async (req, res, next) => {
 app.get('/api/admin/categories', requireAdmin, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      `SELECT c.id, c.slug, c.name, c.image_url, COUNT(p.id) AS product_count
+      `SELECT c.id, c.slug, c.name, c.image_url, c.instagram_url, COUNT(p.id) AS product_count
        FROM categories c LEFT JOIN products p ON p.category_id = c.id
-       GROUP BY c.id, c.slug, c.name, c.image_url ORDER BY c.name`
+       GROUP BY c.id, c.slug, c.name, c.image_url, c.instagram_url ORDER BY c.name`
     );
     res.json(rows);
   } catch (e) { next(e); }
@@ -204,6 +179,17 @@ app.delete('/api/admin/categories/:id', requireAdmin, async (req, res, next) => 
     if (img.length && img[0].image_public_id) await cloud.destroy(img[0].image_public_id).catch(() => {});
     await pool.query('DELETE FROM categories WHERE id = ?', [req.params.id]);
     res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+
+// the Instagram video link of this category: shown on every product page of the category
+app.put('/api/admin/categories/:id/instagram', requireAdmin, async (req, res, next) => {
+  try {
+    const ig = instagramUrl((req.body || {}).instagram_url);
+    if (ig === false) return res.status(400).json({ error: 'The Instagram link must be a link from instagram.com, for example https://www.instagram.com/reel/...' });
+    const [result] = await pool.query('UPDATE categories SET instagram_url = ? WHERE id = ?', [ig, req.params.id]);
+    if (!result.affectedRows) return res.status(404).json({ error: 'Category not found' });
+    res.json({ ok: true, instagram_url: ig });
   } catch (e) { next(e); }
 });
 
@@ -261,15 +247,13 @@ app.post('/api/admin/products', requireAdmin, upload.array('images', 8), async (
   try {
     const f = productFields(req.body || {});
     if (!f) return res.status(400).json({ error: 'SKU, name, category, and a price above 0 are required' });
-    const ig = instagramUrl((req.body || {}).instagram_url);
-    if (ig === false) return res.status(400).json({ error: INSTAGRAM_ERROR });
     const [cat] = await pool.query('SELECT slug FROM categories WHERE id = ?', [f.category_id]);
     if (!cat.length) return res.status(400).json({ error: 'Choose a valid category' });
     if ((req.files || []).length > MAX_PHOTOS) return res.status(400).json({ error: 'A product can have up to ' + MAX_PHOTOS + ' photos. Please choose fewer.' });
     const [result] = await pool.query(
-      `INSERT INTO products (sku, name, category_id, price, unit, size, color, description, best_seller, in_stock, instagram_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock, ig]
+      `INSERT INTO products (sku, name, category_id, price, unit, size, color, description, best_seller, in_stock)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock]
     );
     try {
       await storePhotos(result.insertId, f.sku, cat[0].slug, req.files || []);
@@ -292,15 +276,10 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
   try {
     const f = productFields(req.body || {});
     if (!f) return res.status(400).json({ error: 'SKU, name, category, and a price above 0 are required' });
-    const body = req.body || {};
-    // the Instagram link is only changed when the request carries it, so older admin pages never wipe it
-    const hasIg = Object.prototype.hasOwnProperty.call(body, 'instagram_url');
-    const ig = hasIg ? instagramUrl(body.instagram_url) : null;
-    if (ig === false) return res.status(400).json({ error: INSTAGRAM_ERROR });
     await pool.query(
-      `UPDATE products SET sku=?, name=?, category_id=?, price=?, unit=?, size=?, color=?, description=?, best_seller=?, in_stock=?${hasIg ? ', instagram_url=?' : ''}
+      `UPDATE products SET sku=?, name=?, category_id=?, price=?, unit=?, size=?, color=?, description=?, best_seller=?, in_stock=?
        WHERE id=?`,
-      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock].concat(hasIg ? [ig] : [], [req.params.id])
+      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock, req.params.id]
     );
     res.json({ ok: true });
   } catch (e) {
@@ -386,14 +365,10 @@ async function setup() {
     await pool.query(stmt);
   }
   // the shop-page circle photo of each category (added to tables made before this feature)
-  for (const col of ['image_url VARCHAR(500) NULL', 'image_public_id VARCHAR(255) NULL']) {
+  for (const col of ['image_url VARCHAR(500) NULL', 'image_public_id VARCHAR(255) NULL', 'instagram_url VARCHAR(500) NULL']) {
     try { await pool.query('ALTER TABLE categories ADD COLUMN ' + col); }
     catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   }
-
-  // the Instagram video link of a product (added to tables made before this feature)
-  try { await pool.query('ALTER TABLE products ADD COLUMN instagram_url VARCHAR(500) NULL'); }
-  catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
 
   // One-time: with SEED_CATEGORY_IMAGES=true, give the categories in seed/category-images.json their circle photo (only if they have none yet)
   if (process.env.SEED_CATEGORY_IMAGES === 'true') {
