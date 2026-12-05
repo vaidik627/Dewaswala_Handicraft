@@ -194,6 +194,7 @@
             <div><label>Best seller</label><select name="best_seller"><option value="0">No</option><option value="1">Yes</option></select></div>
             <div><label>In stock</label><select name="in_stock"><option value="1">Yes</option><option value="0">No</option></select></div>
             <div class="full"><label>Description</label><textarea name="description"></textarea></div>
+            <div class="full"><label>Instagram video link (optional). Shown below the product in the shop as a "Watch on Instagram" button.</label><input name="instagram_url" type="url" placeholder="https://www.instagram.com/reel/..." maxlength="500"></div>
             <div class="full">
               <label>Photos (up to 6 per product, JPG / PNG / WebP, 8 MB each). 1200 × 1200 pixels is best. The first photo is the main one.</label>
               <input type="file" id="files" name="images" accept="image/jpeg,image/png,image/webp" multiple>
@@ -359,7 +360,7 @@
       const first = p.images[0] ? p.images[0].url : '';
       return '<div class="prod">' +
         '<div class="thumb" style="background-image:url(\''+esc(first)+'\')"></div>' +
-        '<div><div class="name">'+esc(p.name)+'</div><div class="meta">Code '+esc(p.sku)+' · '+money(p.price)+' '+esc(p.unit)+' · '+p.images.length+' photo(s)'+(p.best_seller?' · Best seller':'')+'</div></div>' +
+        '<div><div class="name">'+esc(p.name)+'</div><div class="meta">Code '+esc(p.sku)+' · '+money(p.price)+' '+esc(p.unit)+' · '+p.images.length+' photo(s)'+(p.best_seller?' · Best seller':'')+(p.instagram_url?' · Instagram link':'')+'</div></div>' +
         '<div class="row"><button class="btn ghost" data-act="edit" data-id="'+p.id+'">Edit</button><button class="btn danger" data-act="delprod" data-id="'+p.id+'">Delete</button></div>' +
       '</div>';
     }).join('') || '<p class="muted">No products in this category yet.</p>';
@@ -383,7 +384,7 @@
     f.reset();
     msg($('#formMsg'), '');
     if (p){
-      ['sku','name','price','unit','size','color','description'].forEach(k => f.elements[k].value = p[k] || '');
+      ['sku','name','price','unit','size','color','description','instagram_url'].forEach(k => f.elements[k].value = p[k] || '');
       f.elements.category_id.value = p.category_id;
       f.elements.best_seller.value = p.best_seller ? '1' : '0';
       f.elements.in_stock.value = p.in_stock ? '1' : '0';

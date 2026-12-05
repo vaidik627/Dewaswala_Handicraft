@@ -36,7 +36,7 @@ const upload = multer({
 });
 
 const PRODUCT_SELECT = `SELECT p.id, p.sku, p.name, p.category_id, c.name AS category, c.slug AS category_slug,
-  p.price, p.unit, p.size, p.color, p.description, p.best_seller, p.in_stock
+  p.price, p.unit, p.size, p.color, p.description, p.best_seller, p.in_stock, p.instagram_url
   FROM products p JOIN categories c ON c.id = p.category_id`;
 
 function slugify(text) {
@@ -54,6 +54,21 @@ async function attachImages(products) {
   products.forEach(p => { p.images = byProduct[p.id] || []; });
   return products;
 }
+
+// the Instagram video link of a product: empty -> null, a valid instagram.com link -> the link, anything else -> false
+function instagramUrl(value) {
+  const v = String(value == null ? '' : value).trim();
+  if (!v) return null;
+  if (v.length > 500) return false;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v);
+    const host = u.hostname.toLowerCase();
+    if (!['instagram.com', 'www.instagram.com', 'm.instagram.com', 'instagr.am'].includes(host)) return false;
+    u.protocol = 'https:';
+    return u.toString();
+  } catch (e) { return false; }
+}
+const INSTAGRAM_ERROR = 'The Instagram link must be a link from instagram.com, for example https://www.instagram.com/reel/...';
 
 function productFields(body) {
   const price = parseInt(body.price, 10);
@@ -246,13 +261,15 @@ app.post('/api/admin/products', requireAdmin, upload.array('images', 8), async (
   try {
     const f = productFields(req.body || {});
     if (!f) return res.status(400).json({ error: 'SKU, name, category, and a price above 0 are required' });
+    const ig = instagramUrl((req.body || {}).instagram_url);
+    if (ig === false) return res.status(400).json({ error: INSTAGRAM_ERROR });
     const [cat] = await pool.query('SELECT slug FROM categories WHERE id = ?', [f.category_id]);
     if (!cat.length) return res.status(400).json({ error: 'Choose a valid category' });
     if ((req.files || []).length > MAX_PHOTOS) return res.status(400).json({ error: 'A product can have up to ' + MAX_PHOTOS + ' photos. Please choose fewer.' });
     const [result] = await pool.query(
-      `INSERT INTO products (sku, name, category_id, price, unit, size, color, description, best_seller, in_stock)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock]
+      `INSERT INTO products (sku, name, category_id, price, unit, size, color, description, best_seller, in_stock, instagram_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock, ig]
     );
     try {
       await storePhotos(result.insertId, f.sku, cat[0].slug, req.files || []);
@@ -275,10 +292,15 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
   try {
     const f = productFields(req.body || {});
     if (!f) return res.status(400).json({ error: 'SKU, name, category, and a price above 0 are required' });
+    const body = req.body || {};
+    // the Instagram link is only changed when the request carries it, so older admin pages never wipe it
+    const hasIg = Object.prototype.hasOwnProperty.call(body, 'instagram_url');
+    const ig = hasIg ? instagramUrl(body.instagram_url) : null;
+    if (ig === false) return res.status(400).json({ error: INSTAGRAM_ERROR });
     await pool.query(
-      `UPDATE products SET sku=?, name=?, category_id=?, price=?, unit=?, size=?, color=?, description=?, best_seller=?, in_stock=?
+      `UPDATE products SET sku=?, name=?, category_id=?, price=?, unit=?, size=?, color=?, description=?, best_seller=?, in_stock=?${hasIg ? ', instagram_url=?' : ''}
        WHERE id=?`,
-      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock, req.params.id]
+      [f.sku, f.name, f.category_id, f.price, f.unit, f.size, f.color, f.description, f.best_seller, f.in_stock].concat(hasIg ? [ig] : [], [req.params.id])
     );
     res.json({ ok: true });
   } catch (e) {
@@ -368,6 +390,10 @@ async function setup() {
     try { await pool.query('ALTER TABLE categories ADD COLUMN ' + col); }
     catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   }
+
+  // the Instagram video link of a product (added to tables made before this feature)
+  try { await pool.query('ALTER TABLE products ADD COLUMN instagram_url VARCHAR(500) NULL'); }
+  catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
 
   // One-time: with SEED_CATEGORY_IMAGES=true, give the categories in seed/category-images.json their circle photo (only if they have none yet)
   if (process.env.SEED_CATEGORY_IMAGES === 'true') {
