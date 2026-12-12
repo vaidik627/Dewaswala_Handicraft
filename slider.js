@@ -3,7 +3,7 @@ const sizeOf = require('image-size');
 
 module.exports = function registerSlider(app, { pool, requireAdmin, upload, cloud }) {
   const FOLDER = 'dewaswala/homepage-slider';
-  const LIMITS = { eyebrow: 120, headline: 200, text: 400, button_label: 60, button_link: 300 };
+  const LIMITS = { eyebrow: 120, headline: 200, text: 400 };
 
   // Photo rule for the homepage slider: at least 1600 px wide and close to 2:1 (2000 x 1000 is best)
   function checkSlidePhoto(buffer) {
@@ -21,7 +21,8 @@ module.exports = function registerSlider(app, { pool, requireAdmin, upload, clou
     for (const [key, max] of Object.entries(LIMITS)) {
       out[key] = body[key] ? String(body[key]).trim().slice(0, max) : null;
     }
-    if (!out.headline) return null;
+    // the headline is optional: a slide can be just a photo (the photo may already carry its own text)
+    if (!out.headline) out.headline = '';
     out.active = body.active === '0' || body.active === false || body.active === 'false' ? 0 : 1;
     return out;
   }
@@ -30,7 +31,7 @@ module.exports = function registerSlider(app, { pool, requireAdmin, upload, clou
   app.get('/api/hero-slides', async (req, res, next) => {
     try {
       const [rows] = await pool.query(
-        'SELECT id, image_url, eyebrow, headline, text, button_label, button_link FROM hero_slides WHERE active = 1 ORDER BY position, id'
+        'SELECT id, image_url, eyebrow, headline, text FROM hero_slides WHERE active = 1 ORDER BY position, id'
       );
       res.json(rows);
     } catch (e) { next(e); }
@@ -48,15 +49,14 @@ module.exports = function registerSlider(app, { pool, requireAdmin, upload, clou
   app.post('/api/admin/hero-slides', requireAdmin, upload.single('image'), async (req, res, next) => {
     try {
       const f = slideFields(req.body || {});
-      if (!f) return res.status(400).json({ error: 'The headline is required' });
       if (!req.file) return res.status(400).json({ error: 'Choose a photo for the slide' });
       const photoProblem = checkSlidePhoto(req.file.buffer);
       if (photoProblem) return res.status(400).json({ error: photoProblem });
       const result = await cloud.upload(req.file.buffer, FOLDER);
       const [[{ nextPos }]] = await pool.query('SELECT COALESCE(MAX(position), 0) + 1 AS nextPos FROM hero_slides');
       const [ins] = await pool.query(
-        'INSERT INTO hero_slides (image_url, public_id, eyebrow, headline, text, button_label, button_link, position, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [result.secure_url, result.public_id, f.eyebrow, f.headline, f.text, f.button_label, f.button_link, nextPos, f.active]
+        'INSERT INTO hero_slides (image_url, public_id, eyebrow, headline, text, position, active) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [result.secure_url, result.public_id, f.eyebrow, f.headline, f.text, nextPos, f.active]
       );
       res.status(201).json({ id: ins.insertId });
     } catch (e) { next(e); }
@@ -65,14 +65,16 @@ module.exports = function registerSlider(app, { pool, requireAdmin, upload, clou
   // Admin: edit text, visibility, order, and optionally replace the photo
   app.put('/api/admin/hero-slides/:id', requireAdmin, upload.single('image'), async (req, res, next) => {
     try {
-      const f = slideFields(req.body || {});
-      if (!f) return res.status(400).json({ error: 'The headline is required' });
+      const body = req.body || {};
+      const f = slideFields(body);
       const [rows] = await pool.query('SELECT public_id FROM hero_slides WHERE id = ?', [req.params.id]);
       if (!rows.length) return res.status(404).json({ error: 'Slide not found' });
-      await pool.query(
-        'UPDATE hero_slides SET eyebrow = ?, headline = ?, text = ?, button_label = ?, button_link = ?, active = ? WHERE id = ?',
-        [f.eyebrow, f.headline, f.text, f.button_label, f.button_link, f.active, req.params.id]
-      );
+      // only the fields that were sent are changed (a reorder sends just the position and must not blank the text)
+      const sets = [], args = [];
+      for (const key of ['eyebrow', 'headline', 'text', 'active']) {
+        if (Object.prototype.hasOwnProperty.call(body, key)) { sets.push(key + ' = ?'); args.push(f[key]); }
+      }
+      if (sets.length) await pool.query('UPDATE hero_slides SET ' + sets.join(', ') + ' WHERE id = ?', args.concat(req.params.id));
       if (req.body && req.body.position !== undefined && req.body.position !== '') {
         await pool.query('UPDATE hero_slides SET position = ? WHERE id = ?', [parseInt(req.body.position, 10) || 0, req.params.id]);
       }

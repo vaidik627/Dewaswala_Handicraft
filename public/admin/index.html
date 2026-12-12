@@ -78,6 +78,7 @@
   .check input{width:auto}
   .preview{margin-top:12px;border-radius:10px;overflow:hidden;position:relative;height:150px;background:#2a1a1d center/cover;color:#fff;padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
   .preview::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,20,22,.75),rgba(40,20,22,.1))}
+  .preview.plain::before{display:none}
   .preview > *{position:relative}
   .preview .ey{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#f0c466;font-weight:700}
   .preview .hl{font-size:1.2rem;font-weight:700;margin:4px 0}
@@ -233,14 +234,11 @@
           <input type="file" name="image" id="sImage" accept="image/jpeg,image/png,image/webp">
           <label>Small label above the headline (e.g. Gift Hampers)</label>
           <input name="eyebrow" maxlength="120">
-          <label>Headline *</label>
-          <input name="headline" maxlength="200" required>
+          <label>Headline (optional)</label>
+          <input name="headline" maxlength="200">
+          <p class="hint" style="margin:4px 0 0">Leave the headline empty to show the photo alone, with no dark overlay and no text on top of it.</p>
           <label>Short description</label>
           <textarea name="text" maxlength="400" style="min-height:64px"></textarea>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div><label>Button text</label><input name="button_label" maxlength="60"></div>
-            <div><label>Button link</label><input name="button_link" maxlength="300" placeholder="shop.html"></div>
-          </div>
           <label class="check"><input type="checkbox" name="active" checked> Show this slide on the homepage</label>
           <div class="preview" id="sPreview"></div>
           <div id="sFormMsg"></div>
@@ -523,8 +521,8 @@
       '<div class="slide">' +
         '<div class="shot" style="background-image:url(\''+esc(s.image_url)+'\')"></div>' +
         '<div>' +
-          '<div class="title">'+esc(s.headline)+'<span class="tag '+(s.active?'t-on':'t-off')+'">'+(s.active?'Shown':'Hidden')+'</span></div>' +
-          '<div class="meta">'+esc(s.eyebrow || '')+(s.button_label ? ' · Button: '+esc(s.button_label) : '')+'</div>' +
+          '<div class="title">'+(s.headline ? esc(s.headline) : '<i>Photo only</i>')+'<span class="tag '+(s.active?'t-on':'t-off')+'">'+(s.active?'Shown':'Hidden')+'</span></div>' +
+          '<div class="meta">'+esc(s.eyebrow || '')+'</div>' +
           '<div class="sacts">' +
             '<button class="btn ghost" data-sact="up" data-id="'+s.id+'" '+(i===0?'disabled':'')+'>↑ Up</button>' +
             '<button class="btn ghost" data-sact="down" data-id="'+s.id+'" '+(i===slides.length-1?'disabled':'')+'>↓ Down</button>' +
@@ -558,7 +556,7 @@
       $('#sSaveBtn').textContent = 'Save changes';
       $('#sPhotoReq').textContent = '(optional, to replace the photo)';
       $('#sImage').required = false;
-      ['eyebrow','headline','text','button_label','button_link'].forEach(k => f.elements[k].value = s[k] || '');
+      ['eyebrow','headline','text'].forEach(k => f.elements[k].value = s[k] || '');
       f.elements.active.checked = !!s.active;
     }
     sPreview();
@@ -571,9 +569,11 @@
     let bg = sEditing ? sEditing.image_url : '';
     if (file) bg = URL.createObjectURL(file);
     $('#sPreview').style.backgroundImage = bg ? "url('"+bg+"')" : 'none';
-    $('#sPreview').innerHTML =
+    const hasText = !!(f.elements.eyebrow.value || f.elements.headline.value || f.elements.text.value);
+    $('#sPreview').classList.toggle('plain', !hasText);
+    $('#sPreview').innerHTML = !hasText ? '' :
       (f.elements.eyebrow.value ? '<div class="ey">'+esc(f.elements.eyebrow.value)+'</div>' : '') +
-      '<div class="hl">'+esc(f.elements.headline.value || 'Your headline')+'</div>' +
+      (f.elements.headline.value ? '<div class="hl">'+esc(f.elements.headline.value)+'</div>' : '') +
       (f.elements.text.value ? '<div class="tx">'+esc(f.elements.text.value)+'</div>' : '');
   }
 
@@ -621,7 +621,6 @@
       if (act === 'toggle'){
         const fd = new FormData(); fd.set('active', s.active ? '0' : '1');
         fd.set('headline', s.headline); fd.set('eyebrow', s.eyebrow || ''); fd.set('text', s.text || '');
-        fd.set('button_label', s.button_label || ''); fd.set('button_link', s.button_link || '');
         await api('/api/admin/hero-slides/' + id, { method:'PUT', body: fd });
         await sLoad(); return;
       }
