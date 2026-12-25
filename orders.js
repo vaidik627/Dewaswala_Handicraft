@@ -7,6 +7,9 @@ const wa = require('./whatsapp');
 
 const router = express.Router();
 const MAX_LINES = 60;
+// smallest order the shop accepts, in rupees before GST; the cart page shows the same figure (MIN_ORDER in site/cart.js)
+const MIN_ORDER = 5000;
+const rupees = n => '₹' + Number(n).toLocaleString('en-IN');
 
 router.post('/api/orders', requireCustomer, async (req, res, next) => {
   try {
@@ -24,12 +27,14 @@ router.post('/api/orders', requireCustomer, async (req, res, next) => {
     if (!qtyBySku.size) return res.status(400).json({ error: 'Your cart is empty.' });
 
     // prices and names always come from the database, never from the browser
-    const [prods] = await pool.query('SELECT sku, name, price FROM products WHERE sku IN (?) AND in_stock = 1', [[...qtyBySku.keys()]]);
+    const [prods] = await pool.query('SELECT sku, name, price, unit FROM products WHERE sku IN (?) AND in_stock = 1', [[...qtyBySku.keys()]]);
     const found = new Map(prods.map(p => [p.sku, p]));
     const missing = [...qtyBySku.keys()].filter(s => !found.has(s));
     if (missing.length) return res.status(400).json({ error: 'Some products in your cart are no longer available (' + missing.join(', ') + '). Please remove them and try again.' });
-    const items = [...qtyBySku].map(([sku, qty]) => ({ sku, name: found.get(sku).name, price: found.get(sku).price, qty }));
+    // qty counts selling units: for a product sold by the dozen, price is for one dozen and qty is the number of dozens
+    const items = [...qtyBySku].map(([sku, qty]) => ({ sku, name: found.get(sku).name, price: found.get(sku).price, unit: found.get(sku).unit || 'per pc', qty }));
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+    if (total < MIN_ORDER) return res.status(400).json({ error: 'Minimum order value is ' + rupees(MIN_ORDER) + '. Your cart is ' + rupees(total) + '. Please add items worth ' + rupees(MIN_ORDER - total) + ' more.' });
     const note = body.note ? String(body.note).trim().slice(0, 500) : null;
 
     const [ins] = await pool.query(

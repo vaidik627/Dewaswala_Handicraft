@@ -76,7 +76,8 @@ function productFields(body) {
     name: String(body.name).trim(),
     category_id: categoryId,
     price,
-    unit: body.unit ? String(body.unit).trim() : 'per pc',
+    // 'dorzen' is a common typing slip for dozen: it is saved with the right spelling
+    unit: body.unit ? String(body.unit).trim().replace(/dorzen/ig, 'dozen') : 'per pc',
     size: body.size ? String(body.size).trim() : null,
     color: body.color ? String(body.color).trim() : null,
     description: body.description ? String(body.description).trim() : null,
@@ -369,6 +370,11 @@ async function setup() {
     try { await pool.query('ALTER TABLE categories ADD COLUMN ' + col); }
     catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
   }
+
+  // spelling fix for products typed in as 'dorzen' / 'dorzen box': the unit becomes 'per dozen' / 'per dozen box'.
+  // Safe to run at every start: once fixed, no row matches any more.
+  await pool.query("UPDATE products SET unit = 'per dozen' WHERE LOWER(TRIM(unit)) = 'dorzen'");
+  await pool.query("UPDATE products SET unit = 'per dozen box' WHERE LOWER(TRIM(unit)) = 'dorzen box'");
 
   // One-time: with SEED_CATEGORY_IMAGES=true, give the categories in seed/category-images.json their circle photo (only if they have none yet)
   if (process.env.SEED_CATEGORY_IMAGES === 'true') {

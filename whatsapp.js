@@ -4,6 +4,10 @@
 
 const rupees = n => '₹' + Number(n).toLocaleString('en-IN');
 const LINE = '==============================';
+// products sold by the dozen: price is for one dozen and qty counts dozens
+const isDozen = i => /do?r?zen/i.test(String(i.unit || ''));
+const pieces = i => isDozen(i) ? i.qty * 12 : i.qty;
+const qtyText = i => isDozen(i) ? i.qty + ' dozen (' + i.qty * 12 + ' pcs)' : String(i.qty);
 
 function istTime(d) {
   return new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
@@ -14,7 +18,7 @@ function prettyPhone(p) { return String(p).replace(/^(\d{5})(\d{5})$/, '$1 $2');
 // The message the client's team reads. WhatsApp shows *text* in bold.
 // Only plain characters (no emoji), so it looks the same on every phone and nothing turns into a "?" box.
 function buildMessage(o) {
-  const pcs = o.items.reduce((s, i) => s + i.qty, 0);
+  const pcs = o.items.reduce((s, i) => s + pieces(i), 0);
   const L = [];
   L.push('*NEW ORDER*  -  ' + o.orderNo);
   L.push(istTime(o.createdAt));
@@ -35,7 +39,7 @@ function buildMessage(o) {
   o.items.forEach((i, n) => {
     L.push((n + 1) + ') *' + i.name + '*');
     L.push('     Code: ' + i.sku);
-    L.push('     ' + rupees(i.price) + ' x ' + i.qty + ' = *' + rupees(i.price * i.qty) + '*');
+    L.push('     ' + rupees(i.price) + (isDozen(i) ? ' per dozen' : '') + ' x ' + qtyText(i) + ' = *' + rupees(i.price * i.qty) + '*');
     L.push('');
   });
   L.push(LINE);
@@ -78,7 +82,7 @@ async function sendOrder(o, text) {
     if (!process.env.WA_TEMPLATE_NAME) return false;
   }
   try {
-    const items = o.items.map(i => i.name + ' (' + i.sku + ') x' + i.qty + ' = ' + rupees(i.price * i.qty)).join(' | ');
+    const items = o.items.map(i => i.name + ' (' + i.sku + ') x' + qtyText(i) + ' = ' + rupees(i.price * i.qty)).join(' | ');
     await graph({
       type: 'template',
       template: {

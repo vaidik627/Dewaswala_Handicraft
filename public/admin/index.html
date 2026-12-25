@@ -193,8 +193,9 @@
             <div><label>Product code (SKU)</label><input name="sku" required></div>
             <div><label>Name</label><input name="name" required></div>
             <div><label>Category</label><select name="category_id" id="formCat"></select></div>
-            <div><label>Price (₹)</label><input name="price" type="number" min="1" step="1" required></div>
-            <div><label>Unit</label><input name="unit" value="per pc"></div>
+            <div><label id="priceLabel">Price (₹)</label><input name="price" type="number" min="1" step="1" required></div>
+            <div><label>Unit</label><input name="unit" value="per pc" list="unitList"><datalist id="unitList"><option value="per pc"><option value="per dozen"><option value="per packet"></datalist></div>
+            <div class="full" id="dozenBox" style="display:none;padding:10px 14px;border:1px dashed var(--line);border-radius:10px"><b>Sold by the dozen.</b> <span id="dozenText"></span></div>
             <div><label>Size</label><input name="size"></div>
             <div><label>Colour</label><input name="color"></div>
             <div><label>Best seller</label><select name="best_seller"><option value="0">No</option><option value="1">Yes</option></select></div>
@@ -276,6 +277,19 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = n => '₹' + Number(n).toLocaleString('en-IN');
+  /* products sold by the dozen: the price typed here is for one dozen; the shop shows the price of one piece */
+  const money2 = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
+  const isDozen = u => /do?r?zen/i.test(String(u || ''));
+  function dozenHint(){
+    const f = document.getElementById('form'), box = document.getElementById('dozenBox');
+    const on = isDozen(f.elements.unit.value), price = Number(f.elements.price.value);
+    box.style.display = on ? '' : 'none';
+    document.getElementById('priceLabel').textContent = on ? 'Price of one dozen (₹)' : 'Price (₹)';
+    document.getElementById('dozenText').textContent = price > 0
+      ? 'The shop will show ' + money2(price / 12) + ' per piece. A customer adds 1 dozen (12 pieces) at a time for ' + money(price) + '.'
+      : 'Type the price of one dozen. The shop will show the price of one piece, and a customer adds 1 dozen (12 pieces) at a time.';
+  }
+  document.addEventListener('input', e => { if (e.target && (e.target.name === 'unit' || e.target.name === 'price') && e.target.form && e.target.form.id === 'form') dozenHint(); });
   function msg(el, text, ok){ el.innerHTML = text ? '<div class="msg '+(ok?'ok':'err')+'">'+esc(text)+'</div>' : ''; }
 
   async function api(path, opts = {}){
@@ -362,7 +376,7 @@
       const first = p.images[0] ? p.images[0].url : '';
       return '<div class="prod">' +
         '<div class="thumb" style="background-image:url(\''+esc(first)+'\')"></div>' +
-        '<div><div class="name">'+esc(p.name)+'</div><div class="meta">Code '+esc(p.sku)+' · '+money(p.price)+' '+esc(p.unit)+' · '+p.images.length+' photo(s)'+(p.best_seller?' · Best seller':'')+'</div></div>' +
+        '<div><div class="name">'+esc(p.name)+'</div><div class="meta">Code '+esc(p.sku)+' · '+money(p.price)+' '+esc(p.unit)+(isDozen(p.unit)?' ('+money2(p.price/12)+' per piece)':'')+' · '+p.images.length+' photo(s)'+(p.best_seller?' · Best seller':'')+'</div></div>' +
         '<div class="row"><button class="btn ghost" data-act="edit" data-id="'+p.id+'">Edit</button><button class="btn danger" data-act="delprod" data-id="'+p.id+'">Delete</button></div>' +
       '</div>';
     }).join('') || '<p class="muted">No products in this category yet.</p>';
@@ -394,6 +408,7 @@
     } else {
       f.elements.category_id.value = currentCat;
     }
+    dozenHint();
     renderPhotos();
     f.scrollIntoView({behavior:'smooth', block:'start'});
   }
@@ -538,7 +553,7 @@
   async function sLoad(){
     slides = await api('/api/admin/hero-slides');
     sRender();
-    sFill(sEditing && slides.find(x => x.id === sEditing.id) ? sEditing : null);
+    sFill((sEditing && slides.find(x => x.id === sEditing.id)) || null);  /* the fresh copy from the server, not the one read before the change */
   }
 
   function sFill(s){
@@ -643,7 +658,7 @@
     const q = $('#oQ').value.trim().toLowerCase();
     const list = orders.filter(o => !q || [o.orderNo, o.name, o.phone].join(' ').toLowerCase().includes(q));
     $('#oCount').textContent = list.length + ' of ' + orders.length + ' orders';
-    $('#oRows').innerHTML = list.map(o => '<tr><td data-label="Order"><div><b>' + esc(o.orderNo) + '</b><br><small>' + new Date(o.createdAt).toLocaleString('en-IN') + '</small></div></td><td data-label="Customer"><div>' + esc(o.name) + '<br>' + esc(o.phone) + (o.company ? '<br><small>' + esc(o.company) + '</small>' : '') + '<br><small>' + esc(o.address) + '</small></div></td><td data-label="Items"><div>' + o.items.map(i => esc(i.name) + ' (' + esc(i.sku) + ') × ' + i.qty).join('<br>') + (o.note ? '<br><small><i>Note: ' + esc(o.note) + '</i></small>' : '') + '</div></td><td data-label="Total"><div>' + money(o.total) + '</div></td><td data-label="WhatsApp"><div>' + (o.waSent ? 'Sent' : 'Customer tap') + '</div></td></tr>').join('')
+    $('#oRows').innerHTML = list.map(o => '<tr><td data-label="Order"><div><b>' + esc(o.orderNo) + '</b><br><small>' + new Date(o.createdAt).toLocaleString('en-IN') + '</small></div></td><td data-label="Customer"><div>' + esc(o.name) + '<br>' + esc(o.phone) + (o.company ? '<br><small>' + esc(o.company) + '</small>' : '') + '<br><small>' + esc(o.address) + '</small></div></td><td data-label="Items"><div>' + o.items.map(i => esc(i.name) + ' (' + esc(i.sku) + ') × ' + (isDozen(i.unit) ? i.qty + ' dozen (' + i.qty * 12 + ' pcs)' : i.qty)).join('<br>') + (o.note ? '<br><small><i>Note: ' + esc(o.note) + '</i></small>' : '') + '</div></td><td data-label="Total"><div>' + money(o.total) + '</div></td><td data-label="WhatsApp"><div>' + (o.waSent ? 'Sent' : 'Customer tap') + '</div></td></tr>').join('')
       || '<tr><td colspan="5" class="muted">No orders yet.</td></tr>';
   }
   async function oLoad(){

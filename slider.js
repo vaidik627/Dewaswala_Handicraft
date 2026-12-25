@@ -33,6 +33,8 @@ module.exports = function registerSlider(app, { pool, requireAdmin, upload, clou
       const [rows] = await pool.query(
         'SELECT id, image_url, eyebrow, headline, text FROM hero_slides WHERE active = 1 ORDER BY position, id'
       );
+      // never let a browser or a proxy keep an old copy: a removed or hidden slide must be gone on the next visit
+      res.set('Cache-Control', 'no-store');
       res.json(rows);
     } catch (e) { next(e); }
   });
